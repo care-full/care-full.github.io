@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111820">
+<title>CARE-FULL | Akıllı Araç Kimliği</title>
+<style>
+:root{--bg:#0d1218;--panel:#151e28;--panel2:#1b2733;--line:#2b3947;--text:#f4f6f8;--muted:#aab5c1;--accent:#ff9b45;--green:#53d39a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+.shell{max-width:1120px;margin:auto;padding:20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 0 20px;border-bottom:1px solid var(--line)}
+.brand{font-size:26px;font-weight:950;letter-spacing:1px}.brand span{color:var(--accent)}.tagline{font-size:10px;letter-spacing:2px;color:var(--muted)}
+nav{display:flex;gap:8px;flex-wrap:wrap}nav button,.ghost{background:transparent;color:var(--text);border:1px solid var(--line);padding:9px 13px;border-radius:10px}nav button.active,.primary{background:var(--accent);color:#171717;border:1px solid var(--accent);font-weight:800}
+.primary,.secondary{padding:11px 16px;border-radius:10px}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+.page{display:none;padding:28px 0 52px}.page.active{display:block}.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:25px;align-items:center;padding:35px 0}.eyebrow{color:var(--accent);font-size:11px;letter-spacing:2px;font-weight:850}h1{font-size:clamp(36px,5vw,58px);line-height:1.04;letter-spacing:-1.5px;margin:12px 0 16px}h2{margin:0 0 8px;font-size:25px}p{color:var(--muted);margin:0 0 15px}
+.hero-art{min-height:260px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(circle at 50% 35%,#394653,#1a2631 48%,#111820);display:grid;place-items:center;position:relative}.device{width:218px;height:130px;border-radius:25px;background:linear-gradient(145deg,#3a4652,#090d12);border:2px solid #718090;box-shadow:0 25px 55px #0009;display:grid;place-items:center;transform:rotate(-7deg);position:relative}.device:before{content:"";position:absolute;inset:10px;border:1px solid #6c7886;border-radius:17px}.device b{font-size:27px;letter-spacing:2px}.device small{color:var(--accent);letter-spacing:3px}.nfc{position:absolute;right:18px;bottom:16px;color:#d9e0e7;font-size:12px;border:1px solid #687585;border-radius:20px;padding:7px 11px}
+.actions,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.actions{margin-top:22px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:16px 0 28px}.tile,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}.tile strong{display:block;margin:8px 0 3px}.tile p{font-size:13px;margin:0}.icon{font-size:23px}
+.section-title{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:18px 0 14px}.section-title p{margin:0;font-size:13px}.two{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:6px;margin:0 0 13px}.field label{font-size:13px;color:#dce2e8;font-weight:650}.field input,.field select,.field textarea{width:100%;background:#0f151d;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}.hint{font-size:12px;color:var(--muted)}.notice{border:1px solid #6a4a2e;background:#2a2119;color:#ffd0a0;padding:12px 14px;border-radius:12px;font-size:13px;margin:14px 0}.success{border-color:#285b46;background:#14291f;color:#aaf0ce}.error{border-color:#713d3d;background:#2b1919;color:#ffc0c0}
+.auth-wrap{max-width:520px;margin:20px auto}.tabs{display:flex;gap:8px;margin-bottom:18px}.tabs button{flex:1}.tabs button.active{background:var(--accent);color:#111;border-color:var(--accent)}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#25372f;color:var(--green);font-size:11px;font-weight:800}.muted{color:var(--muted)}.profile-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:15px}.vehicle{display:flex;gap:14px;align-items:center}.car-thumb{width:88px;height:72px;border-radius:12px;background:linear-gradient(135deg,#303d49,#10151c);display:grid;place-items:center;font-size:32px}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.stat{background:#101720;border:1px solid var(--line);padding:12px;border-radius:12px}.stat small{color:var(--muted);display:block}.stat b{font-size:18px}.item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item small{display:block;color:var(--muted)}.empty{color:var(--muted);padding:14px 0;font-size:14px}
+.vehicle-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.vehicle-card{background:#101720;border:1px solid var(--line);border-radius:13px;padding:14px}.vehicle-card h3{margin:0 0 5px}.vehicle-card p{font-size:12px;margin:0 0 12px}
+footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#eaf8f1;color:#10251a;padding:11px 17px;border-radius:10px;box-shadow:0 8px 30px #0008;display:none;z-index:10;max-width:90%;text-align:center}
+.hidden{display:none!important}
+@media(max-width:720px){.shell{padding:14px}.hero{grid-template-columns:1fr;padding:25px 0}.hero-art{min-height:210px}.grid,.two,.vehicle-list{grid-template-columns:1fr}.statgrid{grid-template-columns:1fr 1fr}.section-title{align-items:start;flex-direction:column}header{align-items:flex-start;flex-direction:column}nav{width:100%}nav button{flex:1}.profile-head{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div><div class="brand">CAR<span>E-FULL</span></div><div class="tagline">SMART AUTOMOTIVE TECHNOLOGY</div></div>
+ <nav>
+  <button class="active" data-page="home">Ana sayfa</button>
+  <button data-page="dashboard" id="navDashboard" class="hidden">Araçlarım</button>
+  <button data-page="auth" id="navAuth">Giriş / Kayıt</button>
+ </nav>
+</header>
+<main>
+<section class="page active" id="home">
+ <div class="hero">
+  <div><div class="eyebrow">AKILLI ARAÇ KİMLİĞİ</div><h1>Aracının dijital<br>hafızası.</h1>
+   <p>Aracının bilgilerini, bakım kayıtlarını ve önemli tarihlerini tek bir yerde tut. CARE-FULL ile otomobilinin dijital geçmişi her zaman yanında.</p>
+   <div class="actions"><button class="primary" onclick="go('auth')">Hesap oluştur / Giriş yap</button><button class="secondary" onclick="go('dashboard')">Araç panelim</button></div>
+  </div>
+  <div class="hero-art"><div class="device"><div><b>CAR<span style="color:#ff9b45">E-FULL</span></b><br><small>SMART VEHICLE</small></div></div><div class="nfc">◉ NFC READY</div></div>
+ </div>
+ <div class="section-title"><div><h2>Tek dokunuşla kontrol</h2><p>Aracınla ilgili önemli bilgiler, düzenli ve erişilebilir.</p></div></div>
+ <div class="grid">
+  <div class="tile"><div class="icon">🚘</div><strong>Dijital araç profili</strong><p>Marka, model, yıl ve temel araç bilgileri.</p></div>
+  <div class="tile"><div class="icon">🛠️</div><strong>Bakım defteri</strong><p>Yağ, filtre, lastik ve servis işlemlerini kaydet.</p></div>
+  <div class="tile"><div class="icon">🔔</div><strong>Önemli tarihler</strong><p>Muayene, sigorta ve bakım tarihlerini takip et.</p></div>
+ </div>
+ <div class="notice">Bu sürüm gerçek Supabase üyelik ve veri kaydı kullanır. NFC ürün eşleştirmesi ve çevrimiçi hatırlatma bildirimleri sonraki geliştirme aşamasıdır.</div>
+</section>
+
+<section class="page" id="auth">
+ <div class="auth-wrap">
+  <div class="section-title"><div><div class="eyebrow">CARE-FULL ACCOUNT</div><h2>Hesabına hoş geldin</h2><p>Aracının dijital kayıtlarını güvenle yönet.</p></div></div>
+  <div class="card">
+   <div class="tabs"><button id="tabLogin" class="primary" type="button" onclick="setAuthMode('login')">Giriş yap</button><button id="tabSignup" class="secondary" type="button" onclick="setAuthMode('signup')">Hesap oluştur</button></div>
+   <form id="authForm">
+    <div class="field hidden" id="nameField"><label for="fullName">Ad soyad</label><input id="fullName" autocomplete="name" placeholder="Adınız soyadınız"></div>
+    <div class="field"><label for="email">E-posta</label><input id="email" type="email" autocomplete="email" required placeholder="ornek@email.com"></div>
+    <div class="field"><label for="password">Şifre</label><input id="password" type="password" minlength="6" autocomplete="current-password" required placeholder="En az 6 karakter"></div>
+    <button class="primary" id="authSubmit" type="submit">Giriş yap</button>
+   </form>
+   <div id="authMessage" class="notice hidden" style="margin-bottom:0"></div>
+  </div>
+ </div>
+</section>
+
+<section class="page" id="dashboard">
+ <div class="profile-head">
+  <div><div class="eyebrow">KİŞİSEL PANEL</div><h2 id="welcomeTitle">Araçlarım</h2><div class="hint" id="userEmail"></div></div>
+  <div class="row"><span class="badge">● Hesap aktif</span><button class="ghost" onclick="signOut()">Çıkış yap</button></div>
+ </div>
+ <div class="section-title"><div><h2>Araçlarım</h2><p>Kayıtlı araçlarını görüntüle veya yeni araç ekle.</p></div><button class="primary" onclick="showVehicleForm()">+ Araç ekle</button></div>
+ <div id="vehicleList" class="vehicle-list"><div class="empty">Araçlar yükleniyor...</div></div>
+ <div id="vehicleFormCard" class="card hidden" style="margin-top:16px">
+  <div class="section-title"><div><h2 id="vehicleFormTitle">Yeni araç kaydı</h2><p>Araç bilgilerini doldur.</p></div></div>
+  <form id="vehicleForm">
+   <div class="two">
+    <div class="field"><label for="brand">Marka *</label><input id="brand" required placeholder="Örn. BMW"></div>
+    <div class="field"><label for="model">Model *</label><input id="model" required placeholder="Örn. 320i"></div>
+    <div class="field"><label for="modelYear">Model yılı</label><input id="modelYear" type="number" min="1950" max="2035" placeholder="2022"></div>
+    <div class="field"><label for="plate">Plaka (isteğe bağlı)</label><input id="plate" placeholder="34 ABC 123"></div>
+    <div class="field"><label for="mileage">Kilometre</label><input id="mileage" type="number" min="0" placeholder="45000"></div>
+    <div class="field"><label for="fuelType">Yakıt türü</label><select id="fuelType"><option value="">Seçiniz</option><option>Benzin</option><option>Dizel</option><option>Hibrit</option><option>Elektrik</option><option>LPG</option></select></div>
+    <div class="field"><label for="color">Renk</label><input id="color" placeholder="Siyah"></div>
+   </div>
+   <div class="field"><label for="vehicleNotes">Notlar</label><textarea id="vehicleNotes" rows="2" placeholder="Aracınla ilgili notlar..."></textarea></div>
+   <div class="row"><button class="primary" type="submit" id="saveVehicleBtn">Aracı kaydet</button><button class="ghost" type="button" onclick="hideVehicleForm()">İptal</button></div>
+  </form>
+ </div>
+ <div id="vehicleDetail" class="hidden" style="margin-top:18px">
+  <div class="profile-head"><div><div class="eyebrow">ARAÇ DETAYI</div><h2 id="detailName">Aracım</h2><div class="hint" id="detailMeta"></div></div><button class="ghost" onclick="closeDetail()">← Araç listesine dön</button></div>
+  <div class="statgrid"><div class="stat"><small>Güncel kilometre</small><b id="detailKm">—</b></div><div class="stat"><small>Bakım kaydı</small><b id="detailCount">0</b></div><div class="stat"><small>Hatırlatma</small><b id="detailReminderCount">0</b></div></div>
+  <div class="two">
+   <div class="card"><div class="section-title"><div><h2>Bakım defteri</h2><p>Yapılan işlemleri kaydet.</p></div></div><div id="maintenanceList"></div><button class="primary" style="margin-top:10px" onclick="addMaintenance()">+ Bakım kaydı ekle</button></div>
+   <div class="card"><div class="section-title"><div><h2>Hatırlatmalar</h2><p>Muayene, sigorta ve bakım tarihleri.</p></div></div><div id="reminderList"></div><button class="secondary" style="margin-top:10px" onclick="addReminder()">+ Hatırlatma ekle</button></div>
+  </div>
+ </div>
+</section>
+</main>
+<footer><b>CARE-FULL</b><span>Smart Automotive Technology · İlk çalışan sürüm</span><span>© 2026</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://rdokphtclbivqadoemst.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_LVfnqG03lB4YxvGSlEtLiw_g3TjbZu6";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let currentUser = null, authMode = "login", selectedVehicle = null, editingVehicleId = null;
+
+function go(id){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+ document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+ if(id==='dashboard'){if(!currentUser){showToast('Devam etmek için önce giriş yap.');id='auth';document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));}else loadVehicles();}
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('nav [data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+document.querySelector('[data-page="auth"]').addEventListener('click',()=>go('auth'));
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2800)}
+function setAuthMode(mode){
+ authMode=mode;
+ document.getElementById('nameField').classList.toggle('hidden',mode!=='signup');
+ document.getElementById('password').autocomplete=mode==='signup'?'new-password':'current-password';
+ document.getElementById('authSubmit').textContent=mode==='signup'?'Hesap oluştur':'Giriş yap';
+ document.getElementById('tabLogin').className=mode==='login'?'primary':'secondary';
+ document.getElementById('tabSignup').className=mode==='signup'?'primary':'secondary';
+ document.getElementById('authMessage').classList.add('hidden');
+}
+function authMessage(msg,type='notice'){const el=document.getElementById('authMessage');el.textContent=msg;el.className='notice '+(type==='success'?'success':type==='error'?'error':'');}
+document.getElementById('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();const email=document.getElementById('email').value.trim();const password=document.getElementById('password').value;const fullName=document.getElementById('fullName').value.trim();const btn=document.getElementById('authSubmit');btn.disabled=true;
+ try{
+  if(authMode==='signup'){
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:fullName}}});if(error)throw error;
+   if(data.session){currentUser=data.user;authMessage('Hesabın oluşturuldu. Araç paneline yönlendiriliyorsun.','success');await syncUser();setTimeout(()=>go('dashboard'),800);}
+   else authMessage('Kayıt isteğin alındı. E-posta adresine gelen doğrulama bağlantısına tıkla. Doğruladıktan sonra giriş yapabilirsin.','success');
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;currentUser=data.user;authMessage('Giriş başarılı.','success');await syncUser();setTimeout(()=>go('dashboard'),500);
+  }
+ }catch(err){authMessage(err.message||'İşlem sırasında hata oluştu.','error');}
+ finally{btn.disabled=false;}
+});
+async function syncUser(){
+ document.getElementById('navDashboard').classList.remove('hidden');document.getElementById('navAuth').textContent='Hesabım';document.getElementById('userEmail').textContent=currentUser?.email||'';document.getElementById('welcomeTitle').textContent='Araçlarım';
+}
+async function signOut(){await db.auth.signOut();currentUser=null;selectedVehicle=null;document.getElementById('navDashboard').classList.add('hidden');document.getElementById('navAuth').textContent='Giriş / Kayıt';go('home');showToast('Oturum kapatıldı.')}
+async function loadSession(){
+ const {data:{session}}=await db.auth.getSession();currentUser=session?.user||null;
+ if(currentUser)await syncUser();
+ db.auth.onAuthStateChange((_event,session)=>{currentUser=session?.user||null;if(currentUser)syncUser();else{document.getElementById('navDashboard').classList.add('hidden');document.getElementById('navAuth').textContent='Giriş / Kayıt';}});
+}
+function showVehicleForm(vehicle=null){
+ editingVehicleId=vehicle?.id||null;document.getElementById('vehicleFormCard').classList.remove('hidden');document.getElementById('vehicleFormTitle').textContent=vehicle?'Araç bilgilerini düzenle':'Yeni araç kaydı';
+ const vals={brand:vehicle?.brand,model:vehicle?.model,modelYear:vehicle?.model_year,plate:vehicle?.plate,mileage:vehicle?.mileage,fuelType:vehicle?.fuel_type,color:vehicle?.color,vehicleNotes:vehicle?.notes};
+ Object.entries(vals).forEach(([id,v])=>document.getElementById(id).value=v??'');document.getElementById('vehicleFormCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function hideVehicleForm(){document.getElementById('vehicleFormCard').classList.add('hidden');document.getElementById('vehicleForm').reset();editingVehicleId=null}
+document.getElementById('vehicleForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!currentUser)return;const payload={user_id:currentUser.id,brand:v('brand'),model:v('model'),model_year:numOrNull(v('modelYear')),plate:v('plate')||null,mileage:numOrZero(v('mileage')),fuel_type:v('fuelType')||null,color:v('color')||null,notes:v('vehicleNotes')||null};
+ const btn=document.getElementById('saveVehicleBtn');btn.disabled=true;
+ try{let result;if(editingVehicleId)result=await db.from('vehicles').update(payload).eq('id',editingVehicleId).select().single();else result=await db.from('vehicles').insert(payload).select().single();if(result.error)throw result.error;hideVehicleForm();await loadVehicles();showToast('Araç bilgileri kaydedildi.');}
+ catch(err){showToast('Kayıt hatası: '+err.message);}finally{btn.disabled=false;}
+});
+function v(id){return document.getElementById(id).value.trim()}function numOrNull(id){return v(id)?Number(v(id)):null}function numOrZero(id){return v(id)?Number(v(id)):0}
+async function loadVehicles(){
+ if(!currentUser)return;const box=document.getElementById('vehicleList');box.innerHTML='<div class="empty">Araçlar yükleniyor...</div>';
+ const {data,error}=await db.from('vehicles').select('*').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+ if(error){box.innerHTML='<div class="notice error">Araçlar yüklenemedi: '+esc(error.message)+'</div>';return;}
+ if(!data.length){box.innerHTML='<div class="empty">Henüz araç eklemedin. “Araç ekle” butonuyla ilk aracını kaydedebilirsin.</div>';return;}
+ box.innerHTML=data.map(x=>`<article class="vehicle-card"><h3>🚘 ${esc(x.brand)} ${esc(x.model)}</h3><p>${esc(x.model_year||'Yıl belirtilmedi')} · ${esc(x.mileage?.toLocaleString('tr-TR')||'0')} km ${x.plate?'· '+esc(x.plate):''}</p><div class="row"><button class="secondary" onclick="openVehicle('${x.id}')">Profili aç</button><button class="ghost" onclick="editVehicle('${x.id}')">Düzenle</button></div></article>`).join('');
+ window.vehicleCache=data;
+}
+async function editVehicle(id){const x=(window.vehicleCache||[]).find(v=>v.id===id);if(x)showVehicleForm(x)}
+async function openVehicle(id){
+ const x=(window.vehicleCache||[]).find(v=>v.id===id);if(!x)return;selectedVehicle=x;document.getElementById('vehicleDetail').classList.remove('hidden');document.getElementById('detailName').textContent=x.brand+' '+x.model;document.getElementById('detailMeta').textContent=[x.model_year,x.fuel_type,x.color,x.plate].filter(Boolean).join(' · ');document.getElementById('detailKm').textContent=(x.mileage||0).toLocaleString('tr-TR')+' km';
+ await loadVehicleRecords();document.getElementById('vehicleDetail').scrollIntoView({behavior:'smooth'});
+}
+function closeDetail(){document.getElementById('vehicleDetail').classList.add('hidden');selectedVehicle=null}
+async function loadVehicleRecords(){
+ if(!selectedVehicle)return;const [m,r]=await Promise.all([
+  db.from('maintenance_records').select('*').eq('vehicle_id',selectedVehicle.id).order('service_date',{ascending:false}),
+  db.from('vehicle_reminders').select('*').eq('vehicle_id',selectedVehicle.id).order('due_date',{ascending:true})
+ ]);
+ if(m.error||r.error){showToast('Kayıtlar yüklenemedi.');return}
+ document.getElementById('detailCount').textContent=m.data.length+' kayıt';document.getElementById('detailReminderCount').textContent=r.data.length+' kayıt';
+ document.getElementById('maintenanceList').innerHTML=m.data.length?m.data.map(a=>`<div class="item"><div><b>${esc(a.service_name)}</b><small>${esc(a.service_date||'')} · ${a.mileage==null?'Km belirtilmedi':Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div></div>`).join(''):'<div class="empty">Henüz bakım kaydı yok.</div>';
+ document.getElementById('reminderList').innerHTML=r.data.length?r.data.map(a=>`<div class="item"><div><b>${esc(a.reminder_type)}</b><small>${esc(a.due_date||'Tarih belirtilmedi')}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small></div></div>`).join(''):'<div class="empty">Henüz hatırlatma yok.</div>';
+}
+async function addMaintenance(){
+ if(!selectedVehicle)return;const service_name=prompt('Bakım veya servis işlemi:');if(!service_name?.trim())return;const service_date=prompt('Tarih (YYYY-AA-GG):',new Date().toISOString().slice(0,10));if(service_date===null)return;const mileage=prompt('İşlem kilometresini gir (boş bırakılabilir):','');const description=prompt('Açıklama (isteğe bağlı):','')||null;const cost=prompt('Maliyet (TL, isteğe bağlı):','');
+ const payload={vehicle_id:selectedVehicle.id,user_id:currentUser.id,service_name:service_name.trim(),service_date:service_date||null,mileage:mileage?Number(mileage):null,description,cost:cost?Number(cost):null};
+ const {error}=await db.from('maintenance_records').insert(payload);if(error){showToast('Bakım kaydı eklenemedi: '+error.message);return}await loadVehicleRecords();showToast('Bakım kaydı eklendi.');
+}
+async function addReminder(){
+ if(!selectedVehicle)return;const reminder_type=prompt('Hatırlatma türü (Örn. Muayene, Sigorta, Yağ bakımı):');if(!reminder_type?.trim())return;const due_date=prompt('Son tarih (YYYY-AA-GG, isteğe bağlı):','');if(due_date===null)return;const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');const notes=prompt('Not (isteğe bağlı):','')||null;
+ const {error}=await db.from('vehicle_reminders').insert({vehicle_id:selectedVehicle.id,user_id:currentUser.id,reminder_type:reminder_type.trim(),due_date:due_date||null,due_mileage:due_mileage?Number(due_mileage):null,notes});if(error){showToast('Hatırlatma eklenemedi: '+error.message);return}await loadVehicleRecords();showToast('Hatırlatma eklendi.');
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+(async()=>{await loadSession();})();
+</script>
+</body>
+</html>
