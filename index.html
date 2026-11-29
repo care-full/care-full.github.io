@@ -215,6 +215,39 @@ function formatDateTR(value){
  const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
  return m?`${m[3]}.${m[2]}.${m[1]}`:String(value);
 }
+function askDateTR(message, initialValue=''){
+ return new Promise(resolve=>{
+  let modal=document.getElementById('dateEntryModal');
+  if(!modal){
+   modal=document.createElement('div');modal.id='dateEntryModal';
+   modal.style.cssText='position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:9999';
+   modal.innerHTML=`<div style="width:min(420px,100%);background:#151e28;border:1px solid #2b3947;border-radius:16px;padding:20px;box-shadow:0 20px 60px #0009">
+    <label id="dateEntryLabel" for="dateEntryInput" style="display:block;font-weight:750;margin-bottom:10px"></label>
+    <input id="dateEntryInput" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="GG.AA.YYYY" style="width:100%;background:#0f151d;color:#f4f6f8;border:1px solid #526273;border-radius:10px;padding:13px;font:inherit">
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+     <button type="button" id="dateEntryCancel" class="secondary">İptal</button>
+     <button type="button" id="dateEntryOk" class="primary">Tamam</button>
+    </div>
+   </div>`;
+   document.body.appendChild(modal);
+  }
+  const input=modal.querySelector('#dateEntryInput');
+  modal.querySelector('#dateEntryLabel').textContent=message;
+  const digits=String(initialValue||'').replace(/\D/g,'').slice(0,8);
+  input.value=digits.length>4?digits.slice(0,2)+'.'+digits.slice(2,4)+'.'+digits.slice(4):digits.length>2?digits.slice(0,2)+'.'+digits.slice(2):digits;
+  modal.style.display='flex';
+  const finish=value=>{modal.style.display='none';input.removeEventListener('input',mask);resolve(value);};
+  const mask=()=>{const d=input.value.replace(/\D/g,'').slice(0,8);input.value=d.length>4?d.slice(0,2)+'.'+d.slice(2,4)+'.'+d.slice(4):d.length>2?d.slice(0,2)+'.'+d.slice(2):d;};
+  input.addEventListener('input',mask);
+  const ok=()=>finish(input.value.trim());
+  const cancel=()=>finish(null);
+  const key=e=>{if(e.key==='Enter'){e.preventDefault();ok()}if(e.key==='Escape')cancel()};
+  modal.querySelector('#dateEntryOk').onclick=ok;
+  modal.querySelector('#dateEntryCancel').onclick=cancel;
+  input.addEventListener('keydown',key);
+  input.focus();input.setSelectionRange(input.value.length,input.value.length);
+ });
+}
 function parseDateTR(value, optional=false){
  const raw=String(value||'').trim();if(!raw)return optional?null:false;
  const m=raw.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);if(!m)return false;
@@ -226,7 +259,7 @@ function todayTR(){const d=new Date();return `${String(d.getDate()).padStart(2,'
 async function addMaintenance(){
  if(!selectedVehicle)return;
  const service_name=prompt('Bakım veya servis işlemi:');if(!service_name?.trim())return;
- const dateInput=prompt('Tarih (GG.AA.YYYY):',todayTR());if(dateInput===null)return;const service_date=parseDateTR(dateInput);
+ const dateInput=await askDateTR('Bakım tarihi (GG.AA.YYYY) — noktalar otomatik eklenir:',todayTR());if(dateInput===null)return;const service_date=parseDateTR(dateInput);
  if(!service_date){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
  const mileage=prompt('İşlem kilometresini gir (boş bırakılabilir):','');if(mileage===null)return;
  const description=prompt('Açıklama (isteğe bağlı):','');const cost=prompt('Maliyet (TL, isteğe bağlı):','');
@@ -237,7 +270,7 @@ async function addReminder(){
  if(!selectedVehicle)return;
  const reminderInput=prompt('Hatırlatma başlığı (Örn. MUAYENE, SİGORTA, YAĞ BAKIMI):');if(!reminderInput?.trim())return;
  const reminder_type=reminderInput.trim().replace(/\\s+/g,' ').toLocaleUpperCase('tr-TR');
- const dateInput=prompt('Son tarih (GG.AA.YYYY, isteğe bağlı):','');if(dateInput===null)return;const due_date=parseDateTR(dateInput,true);
+ const dateInput=await askDateTR('Son tarih (GG.AA.YYYY) — 29112026 yazdığında noktalar otomatik eklenir:','');if(dateInput===null)return;const due_date=parseDateTR(dateInput,true);
  if(due_date===false){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
  const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');if(due_mileage===null)return;const notes=prompt('Not (isteğe bağlı):','');
  const {error}=await db.from('vehicle_reminders').insert({vehicle_id:selectedVehicle.id,user_id:currentUser.id,reminder_type:reminder_type.trim(),due_date,due_mileage:due_mileage?Number(due_mileage):null,notes:notes||null});
