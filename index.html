@@ -200,16 +200,19 @@ async function openVehicle(id){
 }
 function closeDetail(){document.getElementById('vehicleDetail').classList.add('hidden');selectedVehicle=null}
 async function loadVehicleRecords(){
- if(!selectedVehicle)return;const [m,r]=await Promise.all([
+ if(!selectedVehicle)return;
+ const [m,r]=await Promise.all([
   db.from('maintenance_records').select('*').eq('vehicle_id',selectedVehicle.id).order('service_date',{ascending:false}),
   db.from('vehicle_reminders').select('*').eq('vehicle_id',selectedVehicle.id).order('due_date',{ascending:true})
  ]);
- if(m.error||r.error){showToast('Kayıtlar yüklenemedi.');return}
+ if(m.error||r.error){showToast('Kayıtlar yüklenemedi: '+(m.error?.message||r.error?.message));return}
+ window.maintenanceCache=m.data||[];window.reminderCache=r.data||[];
  document.getElementById('detailCount').textContent=m.data.length+' kayıt';document.getElementById('detailReminderCount').textContent=r.data.length+' kayıt';
- document.getElementById('maintenanceList').innerHTML=m.data.length?m.data.map(a=>`<div class="item"><div><b>${esc(a.service_name)}</b><small>${formatDateTR(a.service_date)} · ${a.mileage==null?'Km belirtilmedi':Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div></div>`).join(''):'<div class="empty">Henüz bakım kaydı yok.</div>';
+ document.getElementById('maintenanceList').innerHTML=m.data.length?m.data.map(a=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(a.service_name)}</b><small>${formatDateTR(a.service_date)} · ${a.mileage==null?'Km belirtilmedi':Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div><div class="row" style="flex-shrink:0"><button class="ghost" type="button" onclick="editMaintenance('${a.id}')">Düzenle</button><button class="ghost" type="button" onclick="deleteMaintenance('${a.id}')">Sil</button></div></div>`).join(''):'<div class="empty">Henüz bakım kaydı yok.</div>';
  const reminderGroups=groupByReminderType(r.data);
- document.getElementById('reminderList').innerHTML=reminderGroups.length?reminderGroups.map(g=>`<section class="card" style="padding:12px;margin:10px 0"><h3 style="margin:0 0 6px">${esc(g.name)}</h3>${g.items.map(a=>`<div class="item"><div><b>${esc(a.reminder_type)}</b><small>${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>'+esc(a.notes)+'</small>':''}</div></div>`).join('')}</section>`).join(''):'<div class="empty">Henüz hatırlatma yok.</div>';
+ document.getElementById('reminderList').innerHTML=reminderGroups.length?reminderGroups.map(g=>`<section class="card" style="padding:12px;margin:10px 0"><h3 style="margin:0 0 6px">${esc(g.name)}</h3>${g.items.map(a=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(a.reminder_type)}</b><small>${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>'+esc(a.notes)+'</small>':''}</div><div class="row" style="flex-shrink:0"><button class="ghost" type="button" onclick="editReminder('${a.id}')">Düzenle</button><button class="ghost" type="button" onclick="deleteReminder('${a.id}')">Sil</button></div></div>`).join('')}</section>`).join(''):'<div class="empty">Henüz hatırlatma yok.</div>';
 }
+
 function formatDateTR(value){
  if(!value)return 'Tarih belirtilmedi';
  const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -256,6 +259,42 @@ function parseDateTR(value, optional=false){
  return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 }
 function todayTR(){const d=new Date();return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`}
+async function editMaintenance(id){
+ const a=(window.maintenanceCache||[]).find(x=>x.id===id);if(!a)return;
+ const name=prompt('Bakım / servis işlemi:',a.service_name);if(name===null||!name.trim())return;
+ const dateInput=await askDateTR('Bakım tarihi (GG.AA.YYYY):',formatDateTR(a.service_date));if(dateInput===null)return;
+ const service_date=parseDateTR(dateInput);if(!service_date){showToast('Geçerli bir tarih gir. Örnek: 29.11.2026');return;}
+ const mileage=prompt('İşlem kilometresi:',a.mileage??'');if(mileage===null)return;
+ const description=prompt('Açıklama:',a.description||'');if(description===null)return;
+ const cost=prompt('Maliyet (TL):',a.cost??'');if(cost===null)return;
+ const {error}=await db.from('maintenance_records').update({service_name:name.trim(),service_date,mileage:mileage.trim()?Number(mileage):null,description:description.trim()||null,cost:cost.trim()?Number(cost):null}).eq('id',id).eq('user_id',currentUser.id);
+ if(error){showToast('Bakım kaydı güncellenemedi: '+error.message);return;}
+ await loadVehicleRecords();showToast('Bakım kaydı güncellendi.');
+}
+async function deleteMaintenance(id){
+ if(!confirm('Bu bakım kaydını silmek istediğine emin misin?'))return;
+ const {error}=await db.from('maintenance_records').delete().eq('id',id).eq('user_id',currentUser.id);
+ if(error){showToast('Bakım kaydı silinemedi: '+error.message);return;}
+ await loadVehicleRecords();showToast('Bakım kaydı silindi.');
+}
+async function editReminder(id){
+ const a=(window.reminderCache||[]).find(x=>x.id===id);if(!a)return;
+ const title=prompt('Hatırlatma başlığı:',a.reminder_type);if(title===null||!title.trim())return;
+ const reminder_type=title.trim().replace(/\s+/g,' ').toLocaleUpperCase('tr-TR');
+ const dateInput=await askDateTR('Son tarih (GG.AA.YYYY):',formatDateTR(a.due_date));if(dateInput===null)return;
+ const due_date=parseDateTR(dateInput,true);if(due_date===false){showToast('Geçerli bir tarih gir.');return;}
+ const mileage=prompt('Kilometre eşiği:',a.due_mileage??'');if(mileage===null)return;
+ const notes=prompt('Not:',a.notes||'');if(notes===null)return;
+ const {error}=await db.from('vehicle_reminders').update({reminder_type,due_date,due_mileage:mileage.trim()?Number(mileage):null,notes:notes.trim()||null}).eq('id',id).eq('user_id',currentUser.id);
+ if(error){showToast('Hatırlatma güncellenemedi: '+error.message);return;}
+ await loadVehicleRecords();await loadHomeReminders();showToast('Hatırlatma güncellendi.');
+}
+async function deleteReminder(id){
+ if(!confirm('Bu hatırlatmayı silmek istediğine emin misin?'))return;
+ const {error}=await db.from('vehicle_reminders').delete().eq('id',id).eq('user_id',currentUser.id);
+ if(error){showToast('Hatırlatma silinemedi: '+error.message);return;}
+ await loadVehicleRecords();await loadHomeReminders();showToast('Hatırlatma silindi.');
+}
 async function addMaintenance(){
  if(!selectedVehicle)return;
  const service_name=prompt('Bakım veya servis işlemi:');if(!service_name?.trim())return;
