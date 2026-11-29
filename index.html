@@ -44,9 +44,8 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
   <div class="hero-art"><div class="device"><div><b>CAR<span style="color:#ff9b45">E-FULL</span></b><br><small>SMART VEHICLE</small></div></div><div class="nfc">◉ NFC READY</div></div>
  </div>
  <div class="section-title"><div><h2>Tek dokunuşla kontrol</h2><p>Aracınla ilgili önemli bilgiler, düzenli ve erişilebilir.</p></div></div>
- <div class="grid">
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
   <div class="tile" role="button" tabindex="0" onclick="openFeature('profile')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFeature('profile')}"><div class="icon">🚘</div><strong>Dijital araç profili</strong><p>Marka, model, yıl ve temel araç bilgileri.</p><span class="hint">Açmak için tıkla →</span></div>
-  <div class="tile" role="button" tabindex="0" onclick="openFeature('maintenance')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFeature('maintenance')}"><div class="icon">🛠️</div><strong>Bakım defteri</strong><p>Yağ, filtre, lastik ve servis işlemlerini kaydet.</p><span class="hint">Açmak için tıkla →</span></div>
   <div class="tile" role="button" tabindex="0" onclick="openFeature('reminders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFeature('reminders')}"><div class="icon">🔔</div><strong>Önemli tarihler</strong><p>Muayene, sigorta ve bakım tarihlerini takip et.</p><span class="hint">Açmak için tıkla →</span></div>
  </div>
  <div id="homeReminders" class="card hidden" style="margin:18px 0">
@@ -236,7 +235,8 @@ async function addMaintenance(){
 }
 async function addReminder(){
  if(!selectedVehicle)return;
- const reminder_type=prompt('Hatırlatma türü (Örn. Muayene, Sigorta, Yağ bakımı):');if(!reminder_type?.trim())return;
+ const reminderInput=prompt('Hatırlatma başlığı (Örn. MUAYENE, SİGORTA, YAĞ BAKIMI):');if(!reminderInput?.trim())return;
+ const reminder_type=reminderInput.trim().replace(/\\s+/g,' ').toLocaleUpperCase('tr-TR');
  const dateInput=prompt('Son tarih (GG.AA.YYYY, isteğe bağlı):','');if(dateInput===null)return;const due_date=parseDateTR(dateInput,true);
  if(due_date===false){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
  const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');if(due_mileage===null)return;const notes=prompt('Not (isteğe bağlı):','');
@@ -258,7 +258,7 @@ async function loadHomeReminders(){
 }
 function groupByReminderType(items){
  const map=new Map();
- for(const item of (items||[])){const key=String(item.reminder_type||'Diğer').trim()||'Diğer';if(!map.has(key))map.set(key,[]);map.get(key).push(item);}
+ for(const item of (items||[])){const key=(String(item.reminder_type||'Diğer').trim()||'Diğer').replace(/\\s+/g,' ').toLocaleUpperCase('tr-TR');if(!map.has(key))map.set(key,[]);map.get(key).push(item);}
  return [...map.entries()].map(([name,items])=>({name,items}));
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
