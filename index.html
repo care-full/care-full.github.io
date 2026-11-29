@@ -49,6 +49,10 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
   <div class="tile"><div class="icon">🛠️</div><strong>Bakım defteri</strong><p>Yağ, filtre, lastik ve servis işlemlerini kaydet.</p></div>
   <div class="tile"><div class="icon">🔔</div><strong>Önemli tarihler</strong><p>Muayene, sigorta ve bakım tarihlerini takip et.</p></div>
  </div>
+ <div id="homeReminders" class="card hidden" style="margin:18px 0">
+  <div class="section-title"><div><h2>Yaklaşan hatırlatmalar</h2><p>Araçların için kaydettiğin önemli tarihler.</p></div><button class="secondary" onclick="go('dashboard')">Araçlarıma git</button></div>
+  <div id="homeReminderList" class="empty">Hatırlatmalar yükleniyor...</div>
+ </div>
  <div class="notice">Bu sürüm gerçek Supabase üyelik ve veri kaydı kullanır. NFC ürün eşleştirmesi ve çevrimiçi hatırlatma bildirimleri sonraki geliştirme aşamasıdır.</div>
 </section>
 
@@ -115,6 +119,7 @@ function go(id){
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
  document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
  if(id==='dashboard'){if(!currentUser){showToast('Devam etmek için önce giriş yap.');id='auth';document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));}else loadVehicles();}
+ if(id==='home' && currentUser)loadHomeReminders();
  window.scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('nav [data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
@@ -145,6 +150,7 @@ document.getElementById('authForm').addEventListener('submit',async e=>{
 });
 async function syncUser(){
  document.getElementById('navDashboard').classList.remove('hidden');document.getElementById('navAuth').textContent='Hesabım';document.getElementById('userEmail').textContent=currentUser?.email||'';document.getElementById('welcomeTitle').textContent='Araçlarım';
+ if(currentUser)loadHomeReminders();
 }
 async function signOut(){await db.auth.signOut();currentUser=null;selectedVehicle=null;document.getElementById('navDashboard').classList.add('hidden');document.getElementById('navAuth').textContent='Giriş / Kayıt';go('home');showToast('Oturum kapatıldı.')}
 async function loadSession(){
@@ -186,17 +192,52 @@ async function loadVehicleRecords(){
  ]);
  if(m.error||r.error){showToast('Kayıtlar yüklenemedi.');return}
  document.getElementById('detailCount').textContent=m.data.length+' kayıt';document.getElementById('detailReminderCount').textContent=r.data.length+' kayıt';
- document.getElementById('maintenanceList').innerHTML=m.data.length?m.data.map(a=>`<div class="item"><div><b>${esc(a.service_name)}</b><small>${esc(a.service_date||'')} · ${a.mileage==null?'Km belirtilmedi':Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div></div>`).join(''):'<div class="empty">Henüz bakım kaydı yok.</div>';
- document.getElementById('reminderList').innerHTML=r.data.length?r.data.map(a=>`<div class="item"><div><b>${esc(a.reminder_type)}</b><small>${esc(a.due_date||'Tarih belirtilmedi')}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small></div></div>`).join(''):'<div class="empty">Henüz hatırlatma yok.</div>';
+ document.getElementById('maintenanceList').innerHTML=m.data.length?m.data.map(a=>`<div class="item"><div><b>${esc(a.service_name)}</b><small>${formatDateTR(a.service_date)} · ${a.mileage==null?'Km belirtilmedi':Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div></div>`).join(''):'<div class="empty">Henüz bakım kaydı yok.</div>';
+ document.getElementById('reminderList').innerHTML=r.data.length?r.data.map(a=>`<div class="item"><div><b>${esc(a.reminder_type)}</b><small>${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>'+esc(a.notes)+'</small>':''}</div></div>`).join(''):'<div class="empty">Henüz hatırlatma yok.</div>';
 }
+function formatDateTR(value){
+ if(!value)return 'Tarih belirtilmedi';
+ const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+ return m?`${m[3]}.${m[2]}.${m[1]}`:String(value);
+}
+function parseDateTR(value, optional=false){
+ const raw=String(value||'').trim();if(!raw)return optional?null:false;
+ const m=raw.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);if(!m)return false;
+ const d=Number(m[1]),mo=Number(m[2]),y=Number(m[3]);const dt=new Date(Date.UTC(y,mo-1,d));
+ if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return false;
+ return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function todayTR(){const d=new Date();return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`}
 async function addMaintenance(){
- if(!selectedVehicle)return;const service_name=prompt('Bakım veya servis işlemi:');if(!service_name?.trim())return;const service_date=prompt('Tarih (YYYY-AA-GG):',new Date().toISOString().slice(0,10));if(service_date===null)return;const mileage=prompt('İşlem kilometresini gir (boş bırakılabilir):','');const description=prompt('Açıklama (isteğe bağlı):','')||null;const cost=prompt('Maliyet (TL, isteğe bağlı):','');
- const payload={vehicle_id:selectedVehicle.id,user_id:currentUser.id,service_name:service_name.trim(),service_date:service_date||null,mileage:mileage?Number(mileage):null,description,cost:cost?Number(cost):null};
+ if(!selectedVehicle)return;
+ const service_name=prompt('Bakım veya servis işlemi:');if(!service_name?.trim())return;
+ const dateInput=prompt('Tarih (GG.AA.YYYY):',todayTR());if(dateInput===null)return;const service_date=parseDateTR(dateInput);
+ if(!service_date){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
+ const mileage=prompt('İşlem kilometresini gir (boş bırakılabilir):','');if(mileage===null)return;
+ const description=prompt('Açıklama (isteğe bağlı):','');const cost=prompt('Maliyet (TL, isteğe bağlı):','');
+ const payload={vehicle_id:selectedVehicle.id,user_id:currentUser.id,service_name:service_name.trim(),service_date,mileage:mileage?Number(mileage):null,description:description||null,cost:cost?Number(cost):null};
  const {error}=await db.from('maintenance_records').insert(payload);if(error){showToast('Bakım kaydı eklenemedi: '+error.message);return}await loadVehicleRecords();showToast('Bakım kaydı eklendi.');
 }
 async function addReminder(){
- if(!selectedVehicle)return;const reminder_type=prompt('Hatırlatma türü (Örn. Muayene, Sigorta, Yağ bakımı):');if(!reminder_type?.trim())return;const due_date=prompt('Son tarih (YYYY-AA-GG, isteğe bağlı):','');if(due_date===null)return;const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');const notes=prompt('Not (isteğe bağlı):','')||null;
- const {error}=await db.from('vehicle_reminders').insert({vehicle_id:selectedVehicle.id,user_id:currentUser.id,reminder_type:reminder_type.trim(),due_date:due_date||null,due_mileage:due_mileage?Number(due_mileage):null,notes});if(error){showToast('Hatırlatma eklenemedi: '+error.message);return}await loadVehicleRecords();showToast('Hatırlatma eklendi.');
+ if(!selectedVehicle)return;
+ const reminder_type=prompt('Hatırlatma türü (Örn. Muayene, Sigorta, Yağ bakımı):');if(!reminder_type?.trim())return;
+ const dateInput=prompt('Son tarih (GG.AA.YYYY, isteğe bağlı):','');if(dateInput===null)return;const due_date=parseDateTR(dateInput,true);
+ if(due_date===false){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
+ const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');if(due_mileage===null)return;const notes=prompt('Not (isteğe bağlı):','');
+ const {error}=await db.from('vehicle_reminders').insert({vehicle_id:selectedVehicle.id,user_id:currentUser.id,reminder_type:reminder_type.trim(),due_date,due_mileage:due_mileage?Number(due_mileage):null,notes:notes||null});
+ if(error){showToast('Hatırlatma eklenemedi: '+error.message);return}await loadVehicleRecords();await loadHomeReminders();showToast('Hatırlatma eklendi. Ana sayfada da görünecek.');
+}
+async function loadHomeReminders(){
+ const panel=document.getElementById('homeReminders'),list=document.getElementById('homeReminderList');if(!panel||!list)return;
+ if(!currentUser){panel.classList.add('hidden');return;}panel.classList.remove('hidden');list.innerHTML='<div class="empty">Hatırlatmalar yükleniyor...</div>';
+ const {data:vehicles,error:vErr}=await db.from('vehicles').select('id,brand,model').eq('user_id',currentUser.id);
+ if(vErr){list.innerHTML='<div class="empty">Hatırlatmalar şu anda yüklenemedi.</div>';return;}
+ if(!vehicles?.length){list.innerHTML='<div class="empty">Önce bir araç eklediğinde hatırlatmaların burada görünecek.</div>';return;}
+ const ids=vehicles.map(x=>x.id);const {data,error}=await db.from('vehicle_reminders').select('*').eq('user_id',currentUser.id).in('vehicle_id',ids).order('due_date',{ascending:true});
+ if(error){list.innerHTML='<div class="empty">Hatırlatmalar şu anda yüklenemedi.</div>';return;}
+ if(!data?.length){list.innerHTML='<div class="empty">Henüz hatırlatma eklenmedi.</div>';return;}
+ const names=Object.fromEntries(vehicles.map(x=>[x.id,`${x.brand} ${x.model}`]));
+ list.innerHTML=data.map(a=>`<div class="item"><div><b>🔔 ${esc(a.reminder_type)}</b><small>${esc(names[a.vehicle_id]||'Araç')} · ${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>'+esc(a.notes)+'</small>':''}</div></div>`).join('');
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 (async()=>{await loadSession();})();
