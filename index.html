@@ -49,7 +49,7 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
   <div class="tile" role="button" tabindex="0" onclick="openFeature('reminders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFeature('reminders')}"><div class="icon">🔔</div><strong>Önemli tarihler</strong><p>Muayene, sigorta ve bakım tarihlerini takip et.</p><span class="hint">Açmak için tıkla →</span></div>
  </div>
  <div id="homeReminders" class="card hidden" style="margin:18px 0">
-  <div class="section-title"><div><h2>Yaklaşan hatırlatmalar</h2><p>Araçların için kaydettiğin önemli tarihler.</p></div><button class="secondary" onclick="go('dashboard')">Araçlarıma git</button></div>
+  <div class="section-title"><div><h2>Araç bakım ve takip bilgileri</h2><p>Muayene, sigorta, bakım ve servis kayıtların tek yerde.</p></div><button class="secondary" onclick="go('dashboard')">Araçlarıma git</button></div>
   <div id="homeReminderList" class="empty">Hatırlatmalar yükleniyor...</div>
  </div>
  <div class="notice">Bu sürüm gerçek Supabase üyelik ve veri kaydı kullanır. NFC ürün eşleştirmesi ve çevrimiçi hatırlatma bildirimleri sonraki geliştirme aşamasıdır.</div>
@@ -266,6 +266,39 @@ function askDateTR(message, initialValue=''){
   input.focus();input.setSelectionRange(input.value.length,input.value.length);
  });
 }
+const REMINDER_TYPES=['MUAYENE','TRAFİK SİGORTASI','KASKO','YAĞ BAKIMI','PERİYODİK BAKIM','BAKIM / SERVİS','LASTİK','FREN','AKÜ','DİĞER'];
+function normalizeReminderType(value){
+ const v=String(value||'').trim().toLocaleUpperCase('tr-TR');
+ const aliases={'SİGORTA':'TRAFİK SİGORTASI','YAĞ DEĞİŞİMİ':'YAĞ BAKIMI','YAĞ BAKIM':'YAĞ BAKIMI','SERVİS':'BAKIM / SERVİS','BAKIM':'BAKIM / SERVİS'};
+ return aliases[v]||v||'DİĞER';
+}
+function askReminderType(initial='MUAYENE'){
+ return new Promise(resolve=>{
+  let modal=document.getElementById('reminderTypeModal');
+  if(!modal){
+   modal=document.createElement('div');modal.id='reminderTypeModal';
+   modal.style.cssText='position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:9998';
+   modal.innerHTML=`<div style="width:min(420px,100%);background:#151e28;border:1px solid #2b3947;border-radius:16px;padding:20px;box-shadow:0 20px 60px #0009">
+    <label for="reminderTypeSelect" style="display:block;font-weight:750;margin-bottom:10px">Hatırlatma türünü seç</label>
+    <select id="reminderTypeSelect" style="width:100%;background:#0f151d;color:#f4f6f8;border:1px solid #526273;border-radius:10px;padding:13px;font:inherit"></select>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+     <button type="button" id="reminderTypeCancel" class="secondary">İptal</button>
+     <button type="button" id="reminderTypeOk" class="primary">Devam et</button>
+    </div>
+   </div>`;
+   document.body.appendChild(modal);
+  }
+  const select=modal.querySelector('#reminderTypeSelect');
+  select.innerHTML=REMINDER_TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+  select.value=REMINDER_TYPES.includes(normalizeReminderType(initial))?normalizeReminderType(initial):'DİĞER';
+  modal.style.display='flex';
+  const finish=value=>{modal.style.display='none';resolve(value)};
+  modal.querySelector('#reminderTypeOk').onclick=()=>finish(select.value);
+  modal.querySelector('#reminderTypeCancel').onclick=()=>finish(null);
+  select.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(select.value)}if(e.key==='Escape')finish(null)};
+  select.focus();
+ });
+}
 function parseDateTR(value, optional=false){
  const raw=String(value||'').trim();if(!raw)return optional?null:false;
  const m=raw.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/);if(!m)return false;
@@ -294,8 +327,7 @@ async function deleteMaintenance(id){
 }
 async function editReminder(id){
  const a=(window.reminderCache||[]).find(x=>x.id===id);if(!a)return;
- const title=prompt('Hatırlatma başlığı:',a.reminder_type);if(title===null||!title.trim())return;
- const reminder_type=title.trim().replace(/\s+/g,' ').toLocaleUpperCase('tr-TR');
+ const reminder_type=await askReminderType(normalizeReminderType(a.reminder_type));if(!reminder_type)return;
  const dateInput=await askDateTR('Son tarih (GG.AA.YYYY):',formatDateTR(a.due_date));if(dateInput===null)return;
  const due_date=parseDateTR(dateInput,true);if(due_date===false){showToast('Geçerli bir tarih gir.');return;}
  const mileage=prompt('Kilometre eşiği:',a.due_mileage??'');if(mileage===null)return;
@@ -322,8 +354,7 @@ async function addMaintenance(){
 }
 async function addReminder(){
  if(!selectedVehicle)return;
- const reminderInput=prompt('Hatırlatma başlığı (Örn. MUAYENE, SİGORTA, YAĞ BAKIMI):');if(!reminderInput?.trim())return;
- const reminder_type=reminderInput.trim().replace(/\\s+/g,' ').toLocaleUpperCase('tr-TR');
+ const reminder_type=await askReminderType();if(!reminder_type)return;
  const dateInput=await askDateTR('Son tarih (GG.AA.YYYY) — 29112026 yazdığında noktalar otomatik eklenir:','');if(dateInput===null)return;const due_date=parseDateTR(dateInput,true);
  if(due_date===false){showToast('Tarihi GG.AA.YYYY biçiminde gir. Örnek: 29.11.2026');return;}
  const due_mileage=prompt('Kilometre eşiği (isteğe bağlı):','');if(due_mileage===null)return;const notes=prompt('Not (isteğe bağlı):','');
@@ -332,16 +363,27 @@ async function addReminder(){
 }
 async function loadHomeReminders(){
  const panel=document.getElementById('homeReminders'),list=document.getElementById('homeReminderList');if(!panel||!list)return;
- if(!currentUser){panel.classList.add('hidden');return;}panel.classList.remove('hidden');list.innerHTML='<div class="empty">Hatırlatmalar yükleniyor...</div>';
+ if(!currentUser){panel.classList.add('hidden');return;}
+ panel.classList.remove('hidden');list.innerHTML='<div class="empty">Araç bilgileri yükleniyor...</div>';
  const {data:vehicles,error:vErr}=await db.from('vehicles').select('id,brand,model').eq('user_id',currentUser.id);
- if(vErr){list.innerHTML='<div class="empty">Hatırlatmalar şu anda yüklenemedi.</div>';return;}
- if(!vehicles?.length){list.innerHTML='<div class="empty">Önce bir araç eklediğinde hatırlatmaların burada görünecek.</div>';return;}
- const ids=vehicles.map(x=>x.id);const {data,error}=await db.from('vehicle_reminders').select('*').eq('user_id',currentUser.id).in('vehicle_id',ids).order('due_date',{ascending:true});
- if(error){list.innerHTML='<div class="empty">Hatırlatmalar şu anda yüklenemedi.</div>';return;}
- if(!data?.length){list.innerHTML='<div class="empty">Henüz hatırlatma eklenmedi.</div>';return;}
+ if(vErr){list.innerHTML='<div class="empty">Araç bilgileri yüklenemedi.</div>';return;}
+ if(!vehicles?.length){list.innerHTML='<div class="empty">Önce bir araç eklediğinde bakım ve hatırlatma bilgilerin burada görünecek.</div>';return;}
+ const ids=vehicles.map(x=>x.id);
+ const [{data:reminders,error:rErr},{data:maintenance,error:mErr}]=await Promise.all([
+  db.from('vehicle_reminders').select('*').eq('user_id',currentUser.id).in('vehicle_id',ids).order('due_date',{ascending:true}),
+  db.from('maintenance_records').select('*').eq('user_id',currentUser.id).in('vehicle_id',ids).order('service_date',{ascending:false})
+ ]);
+ if(rErr||mErr){list.innerHTML='<div class="empty">Bakım ve hatırlatma bilgileri yüklenemedi.</div>';return;}
  const names=Object.fromEntries(vehicles.map(x=>[x.id,`${x.brand} ${x.model}`]));
- const groups=groupByReminderType(data);
- list.innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:0">${groups.map(g=>`<section class="card" style="padding:14px"><h3 style="margin:0 0 8px">🔔 ${esc(g.name)}</h3>${g.items.map(a=>`<div class="item"><div><b>${esc(names[a.vehicle_id]||'Araç')}</b><small>${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>${esc(a.notes)}</small>':''}</div></div>`).join('')}</section>`).join('')}</div>`;
+ const buckets=Object.fromEntries(REMINDER_TYPES.map(t=>[t,[]]));
+ for(const item of (reminders||[])){const type=normalizeReminderType(item.reminder_type);(buckets[type]||(buckets.DİĞER)).push(item);}
+ const categoryCards=REMINDER_TYPES.map(type=>{
+  const items=buckets[type]||[];
+  const content=items.length?items.map(a=>`<div class="item"><div><b>${esc(names[a.vehicle_id]||'Araç')}</b><small>${formatDateTR(a.due_date)}${a.due_mileage?' · '+Number(a.due_mileage).toLocaleString('tr-TR')+' km':''}</small>${a.notes?'<small>'+esc(a.notes)+'</small>':''}</div></div>`).join(''):'<div class="empty" style="padding:8px 0">Henüz kayıt yok</div>';
+  return `<section class="card" style="padding:14px"><h3 style="margin:0 0 8px">${esc(type)}</h3>${content}</section>`;
+ }).join('');
+ const maintenanceCard=`<section class="card" style="padding:14px"><h3 style="margin:0 0 8px">BAKIM / SERVİS GEÇMİŞİ</h3>${maintenance?.length?maintenance.slice(0,5).map(a=>`<div class="item"><div><b>${esc(names[a.vehicle_id]||'Araç')} · ${esc(a.service_name)}</b><small>${formatDateTR(a.service_date)}${a.mileage==null?'':' · '+Number(a.mileage).toLocaleString('tr-TR')+' km'}${a.cost==null?'':' · '+Number(a.cost).toLocaleString('tr-TR')+' TL'}</small>${a.description?'<small>'+esc(a.description)+'</small>':''}</div></div>`).join(''):'<div class="empty" style="padding:8px 0">Henüz bakım / servis kaydı yok</div>'}</section>`;
+ list.innerHTML=`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:0">${categoryCards}${maintenanceCard}</div>`;
 }
 function groupByReminderType(items){
  const map=new Map();
