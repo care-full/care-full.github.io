@@ -159,9 +159,9 @@ function showVehicleForm(vehicle=null){
 }
 function hideVehicleForm(){document.getElementById('vehicleFormCard').classList.add('hidden');document.getElementById('vehicleForm').reset();editingVehicleId=null}
 document.getElementById('vehicleForm').addEventListener('submit',async e=>{
- e.preventDefault();if(!currentUser)return;const payload={user_id:currentUser.id,brand:v('brand'),model:v('model'),model_year:numOrNull(v('modelYear')),plate:v('plate')||null,mileage:numOrZero(v('mileage')),fuel_type:v('fuelType')||null,color:v('color')||null,notes:v('vehicleNotes')||null};
- const btn=document.getElementById('saveVehicleBtn');btn.disabled=true;
- try{let result;if(editingVehicleId)result=await db.from('vehicles').update(payload).eq('id',editingVehicleId).select().single();else result=await db.from('vehicles').insert(payload).select().single();if(result.error)throw result.error;hideVehicleForm();await loadVehicles();showToast('Araç bilgileri kaydedildi.');}
+ e.preventDefault();if(!currentUser)return;const btn=document.getElementById('saveVehicleBtn');btn.disabled=true;
+ try{
+  const payload={user_id:currentUser.id,brand:v('brand'),model:v('model'),model_year:numOrNull('modelYear'),plate:v('plate')||null,mileage:numOrZero('mileage'),fuel_type:v('fuelType')||null,color:v('color')||null,notes:v('vehicleNotes')||null};let result;if(editingVehicleId)result=await db.from('vehicles').update(payload).eq('id',editingVehicleId).select().single();else result=await db.from('vehicles').insert(payload).select().single();if(result.error)throw result.error;hideVehicleForm();await loadVehicles();showToast('Araç bilgileri kaydedildi.');}
  catch(err){showToast('Kayıt hatası: '+err.message);}finally{btn.disabled=false;}
 });
 function v(id){return document.getElementById(id).value.trim()}function numOrNull(id){return v(id)?Number(v(id)):null}function numOrZero(id){return v(id)?Number(v(id)):0}
